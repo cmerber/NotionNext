@@ -131,7 +131,11 @@ export default function MultiTimerTool() {
           const running = timer.endsAt !== null && left > 0
           const finished = timer.endsAt !== null && left === 0
           const paused = timer.pausedMs !== null
-          const valid = durationMs(timer) > 0
+          const total = durationMs(timer)
+          const valid = total > 0
+          const progress = valid ? Math.max(0, (total - left) / total) : 0
+          const percent = Math.floor(progress * 100)
+          const time = formatTime(left)
 
           return (
             <div
@@ -164,28 +168,56 @@ export default function MultiTimerTool() {
                   ×
                 </button>
               </div>
-              <div className='mt-4 text-center'>
+              <div className='relative mx-auto mt-4 grid aspect-square w-44 max-w-full place-items-center text-center'>
                 <div
-                  role='timer'
-                  className='font-mono text-4xl font-bold tabular-nums text-gray-900 dark:text-white'
-                >
-                  {formatTime(left)}
+                  role='progressbar'
+                  aria-label={`${name}已用时间进度`}
+                  aria-valuenow={percent}
+                  className={`absolute inset-0 rounded-full bg-gray-200 dark:bg-gray-700 ${finished ? 'text-orange-500 dark:text-orange-400' : 'text-indigo-600 dark:text-indigo-400'}`}
+                  style={{
+                    backgroundImage: `conic-gradient(currentColor ${progress * 360}deg, transparent 0deg)`
+                  }}
+                />
+                <div
+                  aria-hidden='true'
+                  className='absolute inset-[8px] rounded-full bg-white dark:bg-gray-900'
+                />
+                <div
+                  aria-hidden='true'
+                  className='absolute inset-[11px] rounded-full text-gray-300 dark:text-gray-600'
+                  style={{
+                    backgroundImage: 'repeating-conic-gradient(from -1deg, currentColor 0deg 2deg, transparent 2deg 30deg)',
+                    maskImage: 'radial-gradient(farthest-side, transparent calc(100% - 5px), black calc(100% - 4px))'
+                  }}
+                />
+                <div className='relative px-4'>
+                  <div
+                    role='timer'
+                    className={`font-mono font-bold tabular-nums text-gray-900 dark:text-white ${time.length > 5 ? 'text-2xl' : 'text-3xl'}`}
+                  >
+                    {time}
+                  </div>
+                  <p
+                    role='status'
+                    className={`mt-1 text-sm ${finished ? 'font-bold text-orange-800 dark:text-orange-300' : 'text-gray-600 dark:text-gray-300'}`}
+                  >
+                    {finished && <span className='sr-only'>{name}，</span>}
+                    {finished
+                      ? '时间到'
+                      : running
+                        ? '倒计时中'
+                        : paused
+                          ? '已暂停'
+                          : valid
+                            ? '待开始'
+                            : '请输入有效时长'}
+                  </p>
+                  {valid && (
+                    <p aria-hidden='true' className='mt-1 text-xs tabular-nums text-gray-500 dark:text-gray-400'>
+                      已用 {percent}%
+                    </p>
+                  )}
                 </div>
-                <p
-                  role='status'
-                  className={`mt-1 text-sm ${finished ? 'font-bold text-orange-800 dark:text-orange-300' : 'text-gray-600 dark:text-gray-300'}`}
-                >
-                  {finished && <span className='sr-only'>{name}，</span>}
-                  {finished
-                    ? '时间到'
-                    : running
-                      ? '倒计时中'
-                      : paused
-                        ? '已暂停'
-                        : valid
-                          ? '待开始'
-                          : '请输入有效时长'}
-                </p>
               </div>
               <div className='mt-4 grid grid-cols-2 gap-2'>
                 {TIME_FIELDS.map(([field, label, max]) => (
