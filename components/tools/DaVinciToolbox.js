@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CalorieTool from './CalorieTool'
 import FileConverterTool from './FileConverterTool'
+import MultiTimerTool from './MultiTimerTool'
 import NetworkTool from './NetworkTool'
 import TeachingTool from './TeachingTool'
 import VideoTool from './VideoTool'
@@ -36,6 +37,13 @@ const TOOL_CARDS = [
     description: '点名分组、座位表、课堂计时、成绩换算与课程二维码。',
     category: '教学',
     features: ['点名分组', '座位表', '课堂计时', '成绩换算', '课程二维码']
+  },
+  {
+    id: 'timer',
+    icon: '⏱️',
+    title: '多组倒计时',
+    description: '为不同任务同时计时，每组可单独暂停和重置。',
+    category: '效率'
   },
   {
     id: 'files',
@@ -710,6 +718,11 @@ export default function DaVinciToolbox() {
     password: <PasswordTool copy={copy} />,
     image: <ImageTool />,
     classroom: <TeachingTool copy={copy} />,
+    timer: (
+      <Section title='⏱️ 多组倒计时'>
+        <MultiTimerTool />
+      </Section>
+    ),
     files: <FileConverterTool copy={copy} />,
     video: <VideoTool />,
     calories: <CalorieTool />
@@ -851,7 +864,7 @@ export default function DaVinciToolbox() {
         )}
       </section>
 
-      <div ref={toolAreaRef} className='scroll-mt-24 mt-10'>
+      <div id='tool=timer' ref={toolAreaRef} className='scroll-mt-24 mt-10'>
         <div className='mb-3 flex items-center justify-between gap-3 px-1'>
           <div className='text-sm font-bold text-gray-500 dark:text-gray-400'>
             正在使用：
