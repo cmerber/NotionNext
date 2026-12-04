@@ -133,8 +133,8 @@ export default function MultiTimerTool() {
           const paused = timer.pausedMs !== null
           const total = durationMs(timer)
           const valid = total > 0
-          const progress = valid ? Math.max(0, (total - left) / total) : 0
-          const percent = Math.floor(progress * 100)
+          const remainingPercent = valid ? Math.min(100, (left * 100) / total) : 0
+          const percent = Math.ceil(remainingPercent)
           const time = formatTime(left)
 
           return (
@@ -171,11 +171,11 @@ export default function MultiTimerTool() {
               <div className='relative mx-auto mt-4 grid aspect-square w-44 max-w-full place-items-center text-center'>
                 <div
                   role='progressbar'
-                  aria-label={`${name}已用时间进度`}
+                  aria-label={`${name}剩余时间百分比`}
                   aria-valuenow={percent}
-                  className={`absolute inset-0 rounded-full bg-gray-200 dark:bg-gray-700 ${finished ? 'text-orange-500 dark:text-orange-400' : 'text-indigo-600 dark:text-indigo-400'}`}
+                  className='absolute inset-0 rounded-full bg-gray-200 text-indigo-600 dark:bg-gray-700 dark:text-indigo-400'
                   style={{
-                    backgroundImage: `conic-gradient(currentColor ${progress * 360}deg, transparent 0deg)`
+                    backgroundImage: `conic-gradient(currentColor ${remainingPercent * 3.6}deg, transparent 0deg)`
                   }}
                 />
                 <div
@@ -214,7 +214,7 @@ export default function MultiTimerTool() {
                   </p>
                   {valid && (
                     <p aria-hidden='true' className='mt-1 text-xs tabular-nums text-gray-500 dark:text-gray-400'>
-                      已用 {percent}%
+                      剩余 {percent}%
                     </p>
                   )}
                 </div>
