@@ -1,3 +1,4 @@
+import { displayText } from './structure.mjs'
 import { read } from './read.mjs'
 import { compare, details, wordChanges, assemble } from './compare.mjs'
 const $ = s => document.querySelector(s)
@@ -84,7 +85,7 @@ $('#theme').onclick = theme
 $('#help').onclick = () =>
   modal(
     '如何使用对稿',
-    `<p>把同一篇论文的两版文件分别放入原稿和修改稿。尽量使用相同格式，避免把排版差异当成修改。Overleaf 可导出源码 ZIP，也可直接粘贴一段 TeX。</p><p>导师 PDF 请保留可选中的高亮和批注。只有明确匹配的高亮才会自动关联，便签、手写等可按页码手动关联。图片或压平后的标记无法读取。</p><p>方向键切换审阅项，A 接受，R 保留原稿，S 待核实，E 编辑。导出时未决项默认沿用修改稿。请先下载进度，再关闭页面。</p><p>内容仅保留在当前页面。浏览器翻译可能需要下载语言包。只有主动使用外部 AI 时，选中项才会发往你指定的接口。</p>`
+    `<p>把同一篇论文的两版文件分别放入原稿和修改稿。优先使用两份 .tex，按论文目录选择标题、摘要或小节，点击段号逐段查看。源码空行或 \\par 表示分段，普通换行不拆段。导言区和结构命令可在「设置与结构」中查看。尽量使用相同格式，避免把排版差异当成修改。Overleaf 可导出源码 ZIP，也可直接粘贴一段 TeX。</p><p>导师 PDF 请保留可选中的高亮和批注。只有明确匹配的高亮才会自动关联，便签、手写等可按页码手动关联。图片或压平后的标记无法读取。</p><p>方向键切换审阅项，A 接受，R 保留原稿，S 待核实，E 编辑。导出时未决项默认沿用修改稿。请先下载进度，再关闭页面。</p><p>内容仅保留在当前页面。浏览器翻译可能需要下载语言包。只有主动使用外部 AI 时，选中项才会发往你指定的接口。</p>`
   )
 const labels = ['原稿', '导师批注', 'AI 修改稿'],
   inputs = [null, null, null],
@@ -182,12 +183,13 @@ async function load(i, file) {
     drawSlot(i)
   }
 }
+let raw = false
 function showDesk() {
-  filter = 'all'
-  id = Math.max(
-    0,
-    rows.findIndex(r => r.notes.length || r.changed)
-  )
+  filter = rows.some(r => !r.technical && !r.unmatched) ? 'all' : 'full'
+  const title = rows.findIndex(r => r.kind === 'title' && !r.technical)
+  id = title >= 0 ? title : Math.max(0, rows.findIndex(r => !r.technical))
+  raw = false
+  inline = false
   $('#project').textContent = project
   $('#desk').hidden = false
   $('#home').hidden = true
@@ -230,8 +232,23 @@ function start(a, b, notes, name, isTex, demo = false) {
             'AUC 提高了 0.03，未发现相关导师批注。请查对实验记录。'
           ]
         ]
-        result.forEach((r, i) => {
-          if (zh[i]) {
+        result.forEach(r => {
+          const i = [
+            'Our method ranks',
+            'We compute',
+            'The mean AUC'
+          ].findIndex(v => r.old.includes(v))
+          if (r.kind === 'title') {
+            r.zh = ['基于局部邻域的异常检测', '基于自适应邻域的异常检测']
+            r.explanation =
+              '标题把“局部邻域”改成了“自适应邻域”。请确认方法确实能根据数据调整邻域。'
+          } else if (r.kind === 'intro' && r.old.startsWith('Global')) {
+            r.zh = [
+              '全局分数忽略了局部密度。这使得稀疏区域中的异常难以识别。',
+              '全局分数可能忽略局部密度的差异。这使得稀疏区域中的异常难以识别。'
+            ]
+            r.explanation = '第一句加入 may，语气更谨慎，第二句没有改动。'
+          } else if (zh[i]) {
             r.zh = zh[i].slice(0, 2)
             r.explanation = zh[i][2]
           }
@@ -248,28 +265,66 @@ function start(a, b, notes, name, isTex, demo = false) {
     }
   })
 }
-$('#demo').onclick = () =>
+$('#demo').onclick = () => {
+  const paper = String.raw`\documentclass{article}
+\title{Anomaly Detection with Local Neighborhoods}
+\author{Example}
+\begin{document}
+\maketitle
+\begin{abstract}
+Our method ranks first on all ten datasets.
+\end{abstract}
+\begin{keywords}
+Anomaly detection, neighborhood
+\end{keywords}
+\section{Introduction}
+Anomalies are rare observations. They may indicate unexpected events in large datasets.
+
+Global scores ignore local density. This makes it difficult to detect anomalies in sparse regions.
+
+We propose a local scoring method to address this problem.
+\section{Method}
+We compute the distance between each pair of samples.
+\section{Experiments}
+The mean AUC is 0.91.
+\section{Conclusion}
+Local scores can help identify unusual samples.
+\end{document}`
+  const revised = paper
+    .replace('Local Neighborhoods', 'Adaptive Neighborhoods')
+    .replace('all ten', 'eight of the ten')
+    .replace(
+      'rare observations',
+      'observations that deviate from typical patterns'
+    )
+    .replace(
+      'ignore local density',
+      'may overlook differences in local density'
+    )
+    .replace('We compute', 'We calculate')
+    .replace('0.91', '0.94')
   start(
-    'Our method ranks first on all ten datasets. We compute the distance between each pair of samples. The mean AUC is 0.91.',
-    'Our method ranks first on eight of the ten datasets. We calculate the distance between each pair of samples. The mean AUC is 0.94.',
+    paper,
+    revised,
     [
       {
-        page: 3,
+        page: 1,
         kind: '高亮',
         anchor: 'Our method ranks first on all ten datasets.',
         comment: '表 3 中只有 8 组排名第一，请限定结论范围。'
       },
       {
-        page: 4,
+        page: 3,
         kind: '高亮',
         anchor: 'We compute the distance between each pair of samples.',
         comment: '这里用的是什么距离度量？'
       }
     ],
     '示例 · 异常检测论文',
-    false,
+    true,
     true
   )
+}
 $('#start').onclick = () => {
   if (pending.size) return toast('文件仍在读取中。')
   const [a, n, b] = inputs
@@ -298,25 +353,31 @@ let reviewPDF = ''
 const relevant = r => r.changed || r.notes.length || r.state === 'edit'
 const done = r => ['old', 'new', 'edit'].includes(r.state)
 const filters = {
-  all: ['全部审阅', relevant],
+  all: ['论文正文', r => !r.technical && !r.unmatched],
+  changes: ['仅看修改', r => r.changed && !r.technical],
   notes: ['导师批注', r => r.notes.length],
   other: ['批注外改动', r => r.changed && !r.notes.length],
   risk: ['重点核实', r => relevant(r) && r.info[3]],
   pending: ['尚未确认', r => relevant(r) && !done(r)],
   manual: ['未定位', r => r.unmatched],
-  full: ['全文', () => true]
+  source: ['设置与结构', r => r.technical],
+  full: ['全部内容', () => true]
 }
 function move(next) {
   if (next === undefined) return
   id = next
   render()
-  if (innerWidth < 941) $('#reading').scrollIntoView({ block: 'start' })
+  if ($('#reading').getBoundingClientRect().top < 0)
+    $('#reading').scrollIntoView({ block: 'start' })
 }
 function render() {
   const list = rows.filter(relevant)
   $('#progress').textContent =
     '已确认 ' + list.filter(done).length + ' / ' + list.length
-  $('#total').textContent = list.length + ' 项'
+  $('#unplaced').hidden = !rows.some(r => r.unmatched)
+  $('#unplaced').textContent =
+    '未定位批注 · ' + rows.filter(r => r.unmatched).length
+
   $('#filter').innerHTML = Object.entries(filters)
     .map(
       ([k, [label, test]]) =>
@@ -336,22 +397,74 @@ function render() {
   if (!visible.includes(id)) id = visible.find(i => i > id) ?? visible[0]
   $('#items').replaceChildren()
   $('#picker').replaceChildren()
-  for (const [n, i] of visible.entries()) {
+  const groups = new Map()
+  for (const i of visible) {
     const r = rows[i],
-      name =
-        n +
-        1 +
-        '. ' +
-        (r.notes[0]?.comment || r.now.trim() || r.old.trim()).slice(0, 55)
-    const b = document.createElement('button')
-    const label =
-      (r.notes.length ? '导师批注 · ' : '') + (states[r.state] || r.info[0])
-    b.innerHTML = '<b>' + esc(name) + '</b><small>' + esc(label) + '</small>'
-    b.setAttribute('aria-current', String(i === id))
-    b.onclick = () => move(i)
-    $('#items').append(b)
-    $('#picker').add(new Option(name + ' · ' + label, i))
+      key = r.group ?? r.section
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(i)
   }
+  $('#total').textContent = groups.size + ' 部分'
+  const current = rows[id]?.group ?? rows[id]?.section
+  const siblings = groups.get(current) || []
+  const createButton = (parent, label, selected, onClick) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = label
+    b.onclick = onClick
+    b.setAttribute('aria-current', String(selected))
+    parent.append(b)
+    return b
+  }
+  $('#paragraphs').replaceChildren()
+  for (const [key, indexes] of groups) {
+    const first = indexes[0],
+      r = rows[first],
+      selected = key === current
+    const changed = indexes.filter(i => rows[i].changed).length
+    const notes = indexes.reduce((n, i) => n + rows[i].notes.length, 0)
+    const heading = r.section || '正文'
+    const b = createButton($('#items'), '', selected, () => move(first))
+    b.style.paddingLeft = 13 + Math.min(2, Number(r.depth) || 0) * 14 + 'px'
+    const label = [
+      indexes.length +
+        (indexes.every(i => rows[i].role === 'text') && r.kind !== 'title'
+          ? ' 段'
+          : ' 项'),
+      changed ? changed + ' 处修改' : '未改',
+      notes ? notes + ' 条批注' : ''
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    b.innerHTML = '<b>' + esc(heading) + '</b><small>' + esc(label) + '</small>'
+    b.title = heading
+    $('#picker').add(
+      new Option(heading + ' · ' + indexes.length, first, false, selected)
+    )
+  }
+  for (const [n, i] of siblings.entries()) {
+    const r = rows[i]
+    const label = r.paragraph || '第 ' + (n + 1) + ' 项'
+    const b = createButton($('#paragraphs'), label, i === id, () => move(i))
+    b.className = done(r)
+      ? 'confirmed'
+      : r.notes.length
+        ? 'commented'
+        : r.changed
+          ? 'modified'
+          : ''
+    b.title = [
+      label,
+      states[r.state] || r.info[0],
+      r.notes.length ? '有导师批注' : ''
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    if (done(r)) b.textContent += ' ✓'
+    else if (r.notes.length) b.textContent += ' · 批注'
+    else if (!r.changed && siblings.length > 1) b.textContent += ' · 未改'
+  }
+  $('#paragraphs').hidden = siblings.length < 2
   $('#empty').hidden = !!visible.length
   $('#focus').hidden = !visible.length
   if (!visible.length) {
@@ -360,9 +473,19 @@ function render() {
       : '未发现正文差异或待核对批注。可切换至全文查看。'
     return
   }
-  $('#picker').value = id
+
   const active = $('#items [aria-current=true]')
-  $('#items').scrollTop = active.offsetTop - $('#items').offsetTop - 80
+  const area = $('#items')
+  const offset = active.offsetTop - area.offsetTop
+  if (
+    offset < area.scrollTop ||
+    offset + active.offsetHeight > area.scrollTop + area.clientHeight
+  )
+    area.scrollTop = offset - 60
+  const selected = $('#paragraphs [aria-current=true]')
+  if (selected && !$('#paragraphs').hidden)
+    $('#paragraphs').scrollLeft =
+      selected.offsetLeft - $('#paragraphs').offsetLeft - 40
   const r = rows[id],
     pos = visible.indexOf(id)
   $('#pos').textContent = pos + 1 + ' / ' + visible.length
@@ -370,8 +493,9 @@ function render() {
   $('#next').disabled = pos === visible.length - 1
   $('#pair').setAttribute('aria-pressed', !inline)
   $('#line').setAttribute('aria-pressed', inline)
+  $('#chapter').textContent = r.section
   $('#loc').textContent = [
-    r.section,
+    r.paragraph,
     r.line
       ? '原稿第 ' + r.line + ' 行'
       : r.newLine
@@ -400,7 +524,22 @@ function render() {
   const v = $('#versions')
   v.hidden = !!r.unmatched
   v.classList.toggle('inline', inline)
-  const changes = wordChanges(r.old, r.now)
+  const plain = [r.old, r.now].map(displayText)
+  const sourceOnly =
+    r.technical ||
+    (r.changed && plain[0] === plain[1]) ||
+    !plain.join('').trim()
+  const showRaw = sourceOnly || raw
+  $('#raw').hidden = !!r.unmatched
+  $('#raw').disabled = sourceOnly
+  $('#raw').setAttribute('aria-pressed', String(showRaw))
+  $('#raw').textContent = sourceOnly
+    ? '源码'
+    : showRaw
+      ? '查看正文'
+      : '查看源码'
+  v.classList.toggle('source', showRaw)
+  const changes = showRaw ? wordChanges(r.old, r.now) : wordChanges(...plain)
   const translated = r.zh ? wordChanges(r.zh[0], r.zh[1]) : []
   const colored = (parts, k) =>
     parts
@@ -443,6 +582,7 @@ function render() {
   $('#context').open = false
   $('#context p').textContent = rows
     .slice(Math.max(0, id - 1), id + 2)
+    .filter(t => t.group === r.group)
     .map(t => t.old)
     .join('')
   $('#edit').hidden = !!r.unmatched
@@ -493,6 +633,7 @@ function bind(r, j) {
     for (const x of [r, target]) {
       delete x.state
       delete x.explanation
+      x.info = details(x)
     }
     dirty = true
     id = rows.indexOf(target)
@@ -501,14 +642,24 @@ function bind(r, j) {
     render()
   }
 }
-$('#filter').onchange = e => {
-  filter = e.target.value
+$('#unplaced').onclick = () => {
+  filter = 'manual'
   id = -1
+  render()
+}
+$('#filter').onchange = e => {
+  const previous = rows[id]?.group
+  filter = e.target.value
+  id = rows.findIndex(r => r.group === previous && filters[filter][1](r))
   render()
 }
 $('#picker').onchange = e => move(+e.target.value)
 $('#prev').onclick = () => move(visible[visible.indexOf(id) - 1])
 $('#next').onclick = () => move(visible[visible.indexOf(id) + 1])
+$('#raw').onclick = () => {
+  raw = !raw
+  render()
+}
 $('#pair').onclick = () => {
   inline = false
   render()
@@ -633,7 +784,10 @@ $('#session').onchange = async e => {
       dirty = false
       reviewPDF = ''
       showDesk()
-      if (rows[s.id]) move(+s.id)
+      if (rows[s.id]) {
+        if (!visible.includes(+s.id)) filter = 'full'
+        move(+s.id)
+      }
     })
   } catch {
     toast('无法读取进度，请选择由对稿下载的 JSON 文件。')
@@ -660,7 +814,12 @@ $('#export').onclick = () => {
           .filter(relevant)
           .map((r, i) =>
             [
-              i + 1 + '. ' + r.section + ' · ' + (states[r.state] || '未处理'),
+              i +
+                1 +
+                '. ' +
+                [r.section, r.paragraph, states[r.state] || '未处理']
+                  .filter(Boolean)
+                  .join(' · '),
               ...r.notes.map(n => '第 ' + n.page + ' 页批注：' + n.comment),
               '原稿：' + r.old,
               '修改稿：' + r.now,
@@ -693,7 +852,7 @@ $('#translate').onclick = async () => {
       translator = await window.Translator.create(opts)
     }
     const pair = []
-    for (const t of [r.old, r.now])
+    for (const t of [r.old, r.now].map(v => displayText(v) || v))
       pair.push(t.trim() ? await translator.translate(t) : '')
     r.zh = pair
     dirty = true

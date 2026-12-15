@@ -1,3 +1,4 @@
+import { structure, displayText } from './structure.mjs'
 import diff from './vendor/diff.mjs'
 
 const norm = s => s.trim().replace(/\s+/gu, ' ')
@@ -83,88 +84,215 @@ function split(source) {
   }
   return rows
 }
-function align(left, right) {
+
+function alignParts(left, right) {
   const rows = []
-  const put = (a, b) => {
-    const old = a.map(x => x.s).join(''),
-      now = b.map(x => x.s).join('')
-    const meta = a[0] || b[0]
-    rows.push({
-      old,
-      now,
-      section: meta.section,
-      line: a[0]?.line,
-      newLine: b[0]?.line,
-      changed: norm(old) !== norm(now),
-      notes: []
-    })
+  let group = 0
+  function section(a, b) {
+    const g = b || a
+    const name = a && b && a.name !== b.name ? a.name + ' → ' + b.name : g.name
+    group++
+    function pair(x, y) {
+      const old = x.map(t => t.s).join(''),
+        now = y.map(t => t.s).join('')
+      const role = (y[0] || x[0]).role
+      const changed = norm(old) !== norm(now)
+      const tag = xs =>
+        xs.length
+          ? String(xs[0].number) + (xs.length > 1 ? '–' + xs.at(-1).number : '')
+          : ''
+      const original = tag(x),
+        revision = tag(y)
+      let paragraph =
+        role === 'heading'
+          ? '章节标题'
+          : role === 'meta'
+            ? '源码'
+            : g.kind === 'title'
+              ? '论文标题'
+              : !x.length
+                ? '新增第 ' + revision + ' 段'
+                : !y.length
+                  ? '删除第 ' + original + ' 段'
+                  : original === revision
+                    ? '第 ' + original + ' 段'
+                    : '原第 ' + original + ' 段 → 第 ' + revision + ' 段'
+      const technical =
+        role === 'meta' ||
+        (role === 'heading' &&
+          !changed &&
+          (a?.blocks.length > 1 || b?.blocks.length > 1))
+      rows.push({
+        old,
+        now,
+        line: x[0]?.line,
+        newLine: y[0]?.line,
+        section: name,
+        kind: g.kind,
+        group,
+        paragraph,
+        role,
+        technical,
+        depth: g.depth,
+        changed,
+        notes: []
+      })
+    }
+    const A = a?.blocks || [],
+      B = b?.blocks || []
+    const heads = blocks => blocks.filter(bl => bl.role === 'heading')
+    if (heads(A).length || heads(B).length) pair(heads(A), heads(B))
+    const body = blocks => blocks.filter(bl => bl.role !== 'heading')
+    const values = parts => parts.map(t => words(displayText(t.s)))
+    function gap(X, Y) {
+      const L = values(X),
+        R = values(Y)
+      let i = 0,
+        j = 0
+      while (i < X.length || j < Y.length) {
+        if (i === X.length) {
+          pair([], [Y[j++]])
+          continue
+        }
+        if (j === Y.length) {
+          pair([X[i++]], [])
+          continue
+        }
+        const one = similarity(L[i], R[j])
+        const expand = (s, t) => (t ? new Set([...s, ...t]) : new Set())
+        const merge = similarity(expand(L[i], L[i + 1]), R[j])
+        const split = similarity(L[i], expand(R[j], R[j + 1]))
+        if (
+          merge >
+          Math.max(
+            one + 0.11,
+            0.65,
+            split,
+            similarity(L[i + 1] || new Set(), R[j]) + 0.1
+          )
+        ) {
+          pair(X.slice(i, i + 2), [Y[j++]])
+          i += 2
+          continue
+        }
+        if (
+          split >
+          Math.max(
+            one + 0.11,
+            0.65,
+            merge,
+            similarity(L[i], R[j + 1] || new Set()) + 0.1
+          )
+        ) {
+          pair([X[i++]], Y.slice(j, j + 2))
+          j += 2
+          continue
+        }
+        let x = i,
+          y = j,
+          best = Math.max(0.36, one)
+        for (let p = i; p < Math.min(i + 6, X.length); p++)
+          for (let q = j; q < Math.min(j + 6, Y.length); q++) {
+            const score = similarity(L[p], R[q]) - 0.075 * (p - i + q - j)
+            if (score > best) {
+              x = p
+              y = q
+              best = score
+            }
+          }
+        while (i < x || j < y)
+          pair(i < x ? [X[i++]] : [], j < y ? [Y[j++]] : [])
+        pair([X[i++]], [Y[j++]])
+      }
+    }
+    align(
+      body(A),
+      body(B),
+      bl => norm(bl.s),
+      (x, y) => pair([x], [y]),
+      gap
+    )
   }
-  function gap(a, b) {
-    if (!a.length || !b.length) {
-      for (const x of a) put([x], [])
-      for (const y of b) put([], [y])
-      return
-    }
-    if ((a.length <= 1 && b.length <= 3) || (b.length <= 1 && a.length <= 3)) {
-      put(a, b)
-      return
-    }
-    // Bounded lookahead realigns inserted and deleted sentences in a rewritten block.
+  function sectionGap(a, b) {
     let i = 0,
       j = 0
-    const A = a.map(x => words(x.s)),
-      B = b.map(x => words(x.s))
     while (i < a.length || j < b.length) {
-      if (i === a.length) {
-        put([], [b[j++]])
+      const x = a[i],
+        y = b[j]
+      if (!x) {
+        section(null, b[j++])
         continue
       }
-      if (j === b.length) {
-        put([a[i++]], [])
+      if (!y) {
+        section(a[i++], null)
         continue
       }
-      let x = i,
-        y = j,
-        best = 0.3
-      for (let p = i; p < Math.min(i + 6, a.length); p++)
-        for (let q = j; q < Math.min(j + 6, b.length); q++) {
-          const v = similarity(A[p], B[q]) - 0.07 * (p - i + q - j)
-          if (v > best) {
-            best = v
-            x = p
-            y = q
-          }
-        }
-      while (i < x || j < y) put(i < x ? [a[i++]] : [], j < y ? [b[j++]] : [])
-      put([a[i++]], [b[j++]])
+      const compatible =
+        x.depth === y.depth &&
+        x.parent === y.parent &&
+        (x.key === y.key ||
+          ((x.kind === 'section' || y.kind === 'section') &&
+            ![x.kind, y.kind].some(k =>
+              ['meta', 'title', 'keywords', 'abstract', 'body'].includes(k)
+            ) &&
+            (similarity(words(x.name), words(y.name)) > 0.4 ||
+              similarity(
+                words(x.blocks[1]?.s || ''),
+                words(y.blocks[1]?.s || '')
+              ) > 0.45)))
+      if (compatible) section(a[i++], b[j++])
+      else if (b.slice(j + 1).some(t => t.key === x.key)) section(null, b[j++])
+      else section(a[i++], null)
     }
   }
+  align(left, right, g => [g.depth, g.parent, g.key].join('|'), section, sectionGap)
+  return rows
+}
+function align(left, right, key, match, gap) {
   let a = [],
     b = [],
-    li = 0,
-    ri = 0
-  for (const [op, tokens] of sequence(left, right, r => norm(r.s))) {
+    i = 0,
+    j = 0
+  for (const [op, tokens] of sequence(left, right, key)) {
     if (op === 0) {
       gap(a, b)
       a = []
       b = []
-      for (const token of tokens) put([left[li++]], [right[ri++]])
+      for (let n = 0; n < tokens.length; n++) match(left[i++], right[j++])
     } else if (op < 0) {
       a = tokens
-      li += tokens.length
+      i += tokens.length
     } else {
       b = tokens
-      ri += tokens.length
+      j += tokens.length
     }
   }
   gap(a, b)
-  return rows
 }
 export function compare(old, now, notes = []) {
   if (old.length + now.length > 1400000)
     throw Error('稿件过长，请按章节对比（两稿合计不超过 140 万字符）。')
-  const rows = align(split(old), split(now))
-  const targets = rows.map(r => readable(r.old))
+  const a = structure(old),
+    b = structure(now)
+  function fallback(source, other) {
+    const blocks = other ? [{ s: source, line: 1 }] : split(source)
+    if (!source) return []
+    return [
+      {
+        kind: 'body',
+        name: '正文',
+        key: 'body',
+        depth: 0,
+        blocks: blocks.map((bl, i) => ({ ...bl, role: 'text', number: i + 1 }))
+      }
+    ]
+  }
+  const rows = alignParts(a || fallback(old, b), b || fallback(now, a))
+  if (!a && !b)
+    rows.forEach((r, i) => {
+      r.paragraph = '第 ' + (i + 1) + ' 句'
+    })
+  const targets = rows.map(r => readable(r.technical ? '' : displayText(r.old)))
   const sets = targets.map(words)
   for (const note of notes) {
     const text = readable(note.anchor || '')
@@ -175,6 +303,7 @@ export function compare(old, now, notes = []) {
     if (text.length >= 10 && (tokens.size >= 3 || /[\u3400-\u9fff]/.test(text)))
       targets.forEach((s, i) => {
         const score = s.includes(text) ? 1 : similarity(sets[i], tokens)
+        if (score === 1 && s.indexOf(text) !== s.lastIndexOf(text)) second = 1
         if (score > best) {
           second = best
           best = score
@@ -208,7 +337,7 @@ export function details(r) {
     return [
       '原句未改',
       '核对批注',
-      '这句话没有实质文字变化。请查看相邻段落，确认是否在其他位置回应了意见。',
+      '此处没有实质文字变化。请查看相邻段落，确认是否在其他位置回应了意见。',
       true
     ]
   if (!r.old.trim() || !r.now.trim())

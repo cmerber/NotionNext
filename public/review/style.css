@@ -445,6 +445,69 @@ article {
   display: flex;
   flex-direction: column;
 }
+#chapter {
+  font-size: clamp(21px, 2vw, 27px);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+#paragraphs {
+  display: flex;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 3px 1px 9px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#paragraphs button,
+#raw,
+#unplaced {
+  flex: none;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 13px;
+  color: var(--sub);
+}
+#paragraphs button.modified {
+  color: var(--blue);
+}
+#paragraphs button.commented,
+#unplaced {
+  background: var(--sand);
+  color: var(--gold);
+}
+#paragraphs button.confirmed {
+  color: var(--green);
+}
+#paragraphs button[aria-current='true'] {
+  background: var(--blue);
+  color: var(--paper);
+  border-color: var(--blue);
+}
+#versions.source p[lang='en'] {
+  font:
+    15px/1.8 ui-monospace,
+    Consolas,
+    monospace;
+}
+#items b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#items small {
+  margin-top: 2px;
+}
+#items button {
+  padding: 10px 13px;
+}
+#items button[aria-current='true'] {
+  box-shadow: inset 3px 0 var(--blue);
+}
+@media (min-width: 941px) {
+  #loc {
+    max-width: 58%;
+  }
+}
 #loc {
   max-width: 70%;
   overflow-wrap: anywhere;

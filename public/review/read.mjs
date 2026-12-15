@@ -137,12 +137,25 @@ async function pdf(data, annotations, progress) {
       progress('正在读取第 ' + page + ' / ' + doc.numPages + ' 页')
       const p = await doc.getPage(page)
       const items = (await p.getTextContent()).items.filter(t => t.str)
-      pages.push(
-        items
-          .map(t => t.str)
-          .join(' ')
-          .replace(/([a-z])-\s+([a-z])/g, '$1$2')
-      )
+      // Keep heading lines and larger vertical gaps so PDF text can still
+      // participate in the section parser without treating a wrap as a paragraph.
+      let text = '',
+        prev
+      for (const item of items) {
+        if (prev) {
+          const height = Math.max(item.height, prev.height, 1)
+          const dy = prev.transform[5] - item.transform[5]
+          const lineBreak = prev.hasEOL || Math.abs(dy) > height * 0.6
+          if (lineBreak && /[a-z]-$/i.test(text) && /^[a-z]/.test(item.str))
+            text = text.slice(0, -1)
+          else if (lineBreak)
+            text += dy > height * 1.65 || dy < -height * 2 ? '\n\n' : '\n'
+          else if (!/\s$/.test(text)) text += ' '
+        }
+        text += item.str
+        prev = item
+      }
+      pages.push(text)
       if (annotations)
         for (const a of await p.getAnnotations()) {
           if (['Link', 'Widget', 'Popup'].includes(a.subtype)) continue

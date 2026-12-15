@@ -38,7 +38,9 @@
       <section id="home">
         <div class="intro">
           <h1>看清每一处<span>修改</span></h1>
-          <p>放入两版英文论文，逐句对比修改，核对导师的 PDF 批注。</p>
+          <p>
+            按标题、摘要和章节逐段对比。建议两边都上传 .tex 或 Overleaf 源码包。
+          </p>
         </div>
         <div class="sheet glass">
           <div class="slots" id="slots"></div>
@@ -64,6 +66,7 @@
         <div class="tools row">
           <button id="homeBtn"><i data-icon="left"></i>导入页</button>
           <strong id="project"></strong><span id="progress"></span>
+          <button id="unplaced" hidden></button>
           <div class="grow"></div>
           <button id="save"><i data-icon="save"></i>保存进度</button>
           <button id="export" class="primary">
@@ -72,17 +75,20 @@
         </div>
         <div class="workspace glass">
           <aside>
-            <h2>审阅清单 <span id="total"></span></h2>
+            <h2>论文目录 <span id="total"></span></h2>
             <select id="filter" aria-label="筛选审阅项"></select>
             <div id="items"></div>
-            <select id="picker" aria-label="选择审阅项"></select>
+            <select id="picker" aria-label="选择章节"></select>
           </aside>
           <article id="reading">
             <div id="empty" hidden></div>
             <div id="focus">
+              <h2 id="chapter"></h2>
+              <nav id="paragraphs" aria-label="本节段落"></nav>
               <div class="row">
                 <span id="loc"></span>
                 <div class="grow"></div>
+                <button id="raw" aria-pressed="false">源码</button>
                 <div class="seg">
                   <button id="pair">分栏</button><button id="line">行内</button>
                 </div>
