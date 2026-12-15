@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>对稿 · 英文论文审阅 | Qcode</title>
+    <meta
+      name="description"
+      content="在本机对比英文论文版本，读取导师 PDF 批注，核对 LaTeX 原稿和 AI 修改稿。"
+    />
+    <link rel="stylesheet" href="/review/style.css" />
+    <link rel="icon" href="/review/mark.svg" />
+    <script type="module" src="/review/app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <a
+        href="/tools"
+        class="back"
+        aria-label="返回实用工具"
+        title="返回实用工具"
+        ><i data-icon="left"></i
+      ></a>
+      <img src="/review/mark.svg" width="38" height="38" alt="" /><strong
+        >对稿</strong
+      ><span class="wordmark">Paper Review</span>
+      <div class="grow"></div>
+      <span class="muted privacy"><i data-icon="lock"></i>本地处理</span>
+      <button id="theme" aria-label="切换深浅色" title="切换深浅色">
+        <i data-icon="moon"></i>
+      </button>
+      <button id="help" aria-label="使用帮助" title="使用帮助">
+        <i data-icon="help"></i>
+      </button>
+    </header>
+    <main>
+      <section id="home">
+        <div class="intro">
+          <h1>看清每一处<span>修改</span></h1>
+          <p>放入两版英文论文，逐句对比修改，核对导师的 PDF 批注。</p>
+        </div>
+        <div class="sheet glass">
+          <div class="slots" id="slots"></div>
+          <div class="actions">
+            <button id="demo" class="link">
+              <i data-icon="play"></i>体验示例</button
+            ><button class="primary" id="start">
+              开始对比<i data-icon="right"></i></button
+            ><button id="restore" class="link">
+              <i data-icon="history"></i>继续审阅
+            </button>
+          </div>
+          <input hidden type="file" id="session" accept=".json" />
+        </div>
+        <div class="foot">
+          <i data-icon="lock"></i> 稿件不上传。下载审阅进度后，可在本机继续。
+        </div>
+        <p class="formats">
+          支持 .tex、Overleaf .zip、.pdf、.docx、.txt、.md 和粘贴文本
+        </p>
+      </section>
+      <section id="desk" hidden>
+        <div class="tools row">
+          <button id="homeBtn"><i data-icon="left"></i>导入页</button>
+          <strong id="project"></strong><span id="progress"></span>
+          <div class="grow"></div>
+          <button id="save"><i data-icon="save"></i>保存进度</button>
+          <button id="export" class="primary">
+            <i data-icon="out"></i>导出
+          </button>
+        </div>
+        <div class="workspace glass">
+          <aside>
+            <h2>审阅清单 <span id="total"></span></h2>
+            <select id="filter" aria-label="筛选审阅项"></select>
+            <div id="items"></div>
+            <select id="picker" aria-label="选择审阅项"></select>
+          </aside>
+          <article id="reading">
+            <div id="empty" hidden></div>
+            <div id="focus">
+              <div class="row">
+                <span id="loc"></span>
+                <div class="grow"></div>
+                <div class="seg">
+                  <button id="pair">分栏</button><button id="line">行内</button>
+                </div>
+              </div>
+              <div id="notes"></div>
+              <div id="versions"></div>
+              <div class="insight">
+                <div class="row">
+                  <strong><i data-icon="spark"></i>中文解读</strong
+                  ><span id="tag"></span>
+                </div>
+                <p id="reason"></p>
+                <div id="explain"></div>
+                <div class="row">
+                  <button id="translate">
+                    <i data-icon="lang"></i>本地翻译</button
+                  ><button id="ai"><i data-icon="spark"></i>询问 AI</button>
+                </div>
+              </div>
+              <details id="context">
+                <summary>查看原稿上下文</summary>
+                <p></p>
+              </details>
+              <div class="row bottom">
+                <button id="prev" aria-label="上一项">
+                  <i data-icon="left"></i></button
+                ><span id="pos"></span
+                ><button id="next" aria-label="下一项">
+                  <i data-icon="right"></i>
+                </button>
+                <div class="grow"></div>
+                <button data-state="check">待核实</button
+                ><button id="edit">编辑</button
+                ><button data-state="old">保留原稿</button
+                ><button class="primary" data-state="new">
+                  <i data-icon="check"></i>接受修改
+                </button>
+              </div>
+              <div id="answer" class="row"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <dialog>
+      <form method="dialog">
+        <div class="row">
+          <h2 id="title"></h2>
+          <div class="grow"></div>
+          <button id="close" aria-label="关闭" value="cancel">
+            <i data-icon="close"></i>
+          </button>
+        </div>
+        <div id="modal"></div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

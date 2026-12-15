@@ -57,6 +57,7 @@ output/
 /public/robots.txt
 /public/sitemap.xml
 /public/rss/*
+/public/review/vendor/
 /sitemap.xml
 
 # yarn

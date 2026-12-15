@@ -54,6 +54,16 @@ const TOOL_CARDS = [
     features: ['图片互转', '图片转 PDF', 'PDF 转图片', 'Word 内容', '文字统计']
   },
   {
+    id: 'paper-review',
+    href: '/paper-review',
+    icon: '📝',
+    title: '对稿 · 英文论文审阅',
+    description:
+      '对比 LaTeX、PDF、Word 和粘贴的英文稿，逐条核对导师批注与 AI 修改。',
+    category: '文件',
+    features: ['版本对比', 'PDF 批注', '中文解读', '审阅导出']
+  },
+  {
     id: 'video',
     icon: '🎞️',
     title: '视频取件箱',
@@ -641,9 +651,11 @@ export default function DaVinciToolbox() {
     const syncToolFromLocation = () => {
       const hashTool = window.location.hash.replace(/^#tool=/, '')
       const savedTool = window.localStorage.getItem('qcode-last-tool')
-      const nextTool = TOOL_CARDS.some(tool => tool.id === hashTool)
+      const nextTool = TOOL_CARDS.some(
+        tool => !tool.href && tool.id === hashTool
+      )
         ? hashTool
-        : TOOL_CARDS.some(tool => tool.id === savedTool)
+        : TOOL_CARDS.some(tool => !tool.href && tool.id === savedTool)
           ? savedTool
           : null
       if (nextTool) setActive(nextTool)
@@ -805,57 +817,68 @@ export default function DaVinciToolbox() {
           ))}
         </div>
         <div className='mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-          {filteredTools.map(tool => (
-            <button
-              key={tool.id}
-              type='button'
-              onClick={() => openTool(tool.id)}
-              aria-pressed={active === tool.id}
-              className={`group relative min-h-[242px] overflow-hidden rounded-3xl border p-5 text-left transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 hover:-translate-y-1 hover:shadow-lg ${active === tool.id ? 'border-[var(--heo-color-primary)] bg-indigo-50/70 shadow-md dark:bg-indigo-950/20' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-[var(--heo-color-card-dark)]'}`}
-            >
-              {tool.featured && (
-                <span className='absolute right-0 top-0 rounded-bl-2xl bg-gradient-to-r from-sky-500 to-indigo-500 px-3 py-1.5 text-[11px] font-black text-white'>
-                  推荐套件
-                </span>
-              )}
-              <div className='flex items-start justify-between gap-4'>
-                <span className='flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-2xl transition group-hover:rotate-6 group-hover:scale-110 dark:bg-gray-800'>
-                  {tool.icon}
-                </span>
-                <span
-                  className={`rounded-full bg-gray-100 px-2.5 py-1 text-xs font-bold text-gray-500 dark:bg-gray-800 dark:text-gray-400 ${tool.featured ? 'mr-16' : ''}`}
-                >
-                  {tool.features
-                    ? `${tool.features.length} 项功能`
-                    : tool.category}
-                </span>
-              </div>
-              <h3 className='mt-4 text-lg font-black text-gray-900 dark:text-white'>
-                {tool.title}
-              </h3>
-              <p className='mt-2 text-sm leading-6 text-gray-500 dark:text-gray-400'>
-                {tool.description}
-              </p>
-              {tool.features && (
-                <div className='mt-3 flex flex-wrap gap-1.5'>
-                  {tool.features.map(feature => (
-                    <span
-                      key={feature}
-                      className='rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300'
-                    >
-                      {feature}
-                    </span>
-                  ))}
+          {filteredTools.map(tool => {
+            const Card = tool.href ? 'a' : 'button'
+            return (
+              <Card
+                key={tool.id}
+                {...(tool.href
+                  ? {
+                      href: tool.href,
+                      target: '_blank',
+                      rel: 'noopener noreferrer'
+                    }
+                  : {
+                      type: 'button',
+                      onClick: () => openTool(tool.id),
+                      'aria-pressed': active === tool.id
+                    })}
+                className={`group relative min-h-[242px] overflow-hidden rounded-3xl border p-5 text-left transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 hover:-translate-y-1 hover:shadow-lg ${active === tool.id ? 'border-[var(--heo-color-primary)] bg-indigo-50/70 shadow-md dark:bg-indigo-950/20' : 'border-gray-200 bg-white dark:border-gray-700 dark:bg-[var(--heo-color-card-dark)]'}`}
+              >
+                {tool.featured && (
+                  <span className='absolute right-0 top-0 rounded-bl-2xl bg-gradient-to-r from-sky-500 to-indigo-500 px-3 py-1.5 text-[11px] font-black text-white'>
+                    推荐套件
+                  </span>
+                )}
+                <div className='flex items-start justify-between gap-4'>
+                  <span className='flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-2xl transition group-hover:rotate-6 group-hover:scale-110 dark:bg-gray-800'>
+                    {tool.icon}
+                  </span>
+                  <span
+                    className={`rounded-full bg-gray-100 px-2.5 py-1 text-xs font-bold text-gray-500 dark:bg-gray-800 dark:text-gray-400 ${tool.featured ? 'mr-16' : ''}`}
+                  >
+                    {tool.features
+                      ? `${tool.features.length} 项功能`
+                      : tool.category}
+                  </span>
                 </div>
-              )}
-              <div className='mt-4 text-sm font-bold text-[var(--heo-color-primary)]'>
-                立即使用{' '}
-                <span className='inline-block transition group-hover:translate-x-1'>
-                  →
-                </span>
-              </div>
-            </button>
-          ))}
+                <h3 className='mt-4 text-lg font-black text-gray-900 dark:text-white'>
+                  {tool.title}
+                </h3>
+                <p className='mt-2 text-sm leading-6 text-gray-500 dark:text-gray-400'>
+                  {tool.description}
+                </p>
+                {tool.features && (
+                  <div className='mt-3 flex flex-wrap gap-1.5'>
+                    {tool.features.map(feature => (
+                      <span
+                        key={feature}
+                        className='rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300'
+                      >
+                        {feature}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className='mt-4 text-sm font-bold text-[var(--heo-color-primary)]'>
+                  {tool.href ? '新窗口打开' : '立即使用'}{' '}
+                  <span className='inline-block transition group-hover:translate-x-1'>
+                    {tool.href ? '↗' : '→'}
+                  </span>
+                </div>
+              </Card>
+            )
+          })}
         </div>
         {!filteredTools.length && (
           <div className='mt-5 rounded-2xl border border-dashed border-gray-300 py-12 text-center text-gray-400 dark:border-gray-600'>

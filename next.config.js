@@ -14,6 +14,7 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 // 扫描项目 /themes下的目录名
 const themes = scanSubdirectories(path.resolve(__dirname, 'themes'))
 writeThemeRegistry(__dirname, themes)
+require('./scripts/paper-assets.cjs')()
 // 检测用户开启的多语言
 const locales = (function () {
   // 根据BLOG_NOTION_PAGE_ID 检查支持多少种语言数据.
@@ -304,6 +305,7 @@ const nextConfig = {
 
       return [
         ...langsRewrites,
+          { source: '/paper-review', destination: '/paper-review.html' },
         // RSS fallback: when static file doesn't exist, route to API
         {
           source: '/rss/feed.xml',
